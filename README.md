@@ -14,7 +14,7 @@ right after it runs.
 | 05 | Aurora PostgreSQL | Indexes, locks, pgvector | Planned |
 | 06 | Redshift warehouse | COPY, distribution and sort keys, materialized views, Spectrum | Planned |
 | 07 | Redshift integrations | Federated queries, data sharing, Lambda UDF | Planned |
-| 08 | Storage and backup | EBS, EFS, AWS Backup | Planned |
+| 08 | [Storage and backup](projects/08-storage-and-backup) | EBS, EFS, AWS Backup | Written, not run yet |
 
 ## Quickstart
 
