@@ -33,6 +33,7 @@ pythonpath = [
   "projects/04-dynamodb-order-store",
   "projects/05-aurora-postgresql",
   "projects/06-redshift-warehouse",
+  "projects/07-redshift-integrations",
 ]
 
 [tool.ruff]

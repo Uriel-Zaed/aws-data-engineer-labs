@@ -13,7 +13,7 @@ right after it runs.
 | 04 | [DynamoDB order store](projects/04-dynamodb-order-store) | Keys, indexes, capacity, TTL, Streams, fine-grained access | Done |
 | 05 | [Aurora PostgreSQL](projects/05-aurora-postgresql) | Indexes, locks, pgvector | Written, not run yet |
 | 06 | [Redshift warehouse](projects/06-redshift-warehouse) | COPY, distribution and sort keys, materialized views, Spectrum | Written, not run yet |
-| 07 | Redshift integrations | Federated queries, data sharing, Lambda UDF | Planned |
+| 07 | [Redshift integrations](projects/07-redshift-integrations) | Federated queries, data sharing, Lambda UDF | Written, not run yet |
 | 08 | Storage and backup | EBS, EFS, AWS Backup | Planned |
 
 ## Quickstart
