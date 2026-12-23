@@ -107,3 +107,20 @@ def test_unknown_project_is_refused(lab, number):
     result, calls = lab("up", number)
     assert result.returncode != 0
     assert calls == []
+
+
+@pytest.mark.parametrize("action", ["up", "down"])
+def test_deployments_do_not_run_the_shared_provider(lab, tmp_path, action):
+    shared = tmp_path / "cache" / "arm64"
+    shared.mkdir(parents=True)
+    (shared / "provider").write_text("original")
+    providers = tmp_path / "projects" / "99-fake" / "terraform" / ".terraform" / "providers"
+    providers.mkdir(parents=True)
+    (providers / "arm64").symlink_to(shared)
+
+    result, _ = lab(action)
+
+    assert result.returncode == 0, result.stderr
+    (shared / "provider").write_text("rewritten by another init")
+    assert not (providers / "arm64").is_symlink()
+    assert (providers / "arm64" / "provider").read_text() == "original"
