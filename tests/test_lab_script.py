@@ -44,6 +44,7 @@ def lab(tmp_path):
             [tmp_path / "scripts" / "lab.sh", action, number],
             env={
                 "PATH": f"{fake_bin}:{os.environ['PATH']}",
+                "HOME": str(tmp_path),
                 "CALLS": str(calls),
                 "FAKE_ARN": "arn:aws:iam::123456789012:user/lab",
                 **env,
