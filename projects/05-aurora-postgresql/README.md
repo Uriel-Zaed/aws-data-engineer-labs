@@ -41,6 +41,9 @@ The vectors are made up from each product's category plus some noise
 [aurora.py](../../src/labs_common/aurora.py). [The tests](../../tests/test_05_aurora_shop.py) cover
 everything that needs no database, but not the SQL itself.
 
+With only 200 products, PostgreSQL may rightly prefer to scan the table. For the vector searches the demo
+therefore switches scans or indexes off, so that it can compare both ways.
+
 ## Result
 
 Not run on AWS yet.
