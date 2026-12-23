@@ -8,6 +8,7 @@ from botocore.config import Config
 from lake_files import curated_files, raw_files
 
 from labs_common import store as store_module
+from labs_common.aws import assume_role
 from labs_common.checks import error_code, expect, terraform_outputs, wait_until
 
 REGION = "us-east-1"
@@ -50,29 +51,6 @@ def check_versioning(s3, bucket: str, original: bytes) -> None:
     expect(
         read(s3, bucket, RAW_KEY) == original,
         "removing the delete marker brought the file back unchanged",
-    )
-
-
-def analyst_session(role_arn: str) -> boto3.Session:
-    """Sign in as the analyst. A role that was just created can take a moment to work."""
-    sts = boto3.client("sts", region_name=REGION)
-    found = {}
-
-    def assume() -> bool:
-        def call() -> None:
-            found.update(
-                sts.assume_role(RoleArn=role_arn, RoleSessionName="demo", DurationSeconds=900)
-            )
-
-        return error_code(call) is None
-
-    wait_until(assume, "the analyst role")
-    keys = found["Credentials"]
-    return boto3.Session(
-        aws_access_key_id=keys["AccessKeyId"],
-        aws_secret_access_key=keys["SecretAccessKey"],
-        aws_session_token=keys["SessionToken"],
-        region_name=REGION,
     )
 
 
@@ -177,7 +155,7 @@ def main() -> None:
     check_encryption(s3, lake, out["kms_key_arn"])
     check_byte_range(s3, lake)
     check_versioning(s3, lake, files[RAW_KEY])
-    analyst = analyst_session(out["analyst_role_arn"])
+    analyst = assume_role(out["analyst_role_arn"], REGION)
     check_access_point(analyst, lake, out["access_point_arn"], files)
     check_https_only(analyst, lake)
     check_events(s3, lake, out["queue_url"], files[RAW_KEY])
