@@ -37,7 +37,7 @@ make demo P=06   # deploy, test, destroy
 | Distribution: KEY | A join on the shared key moves no rows, in the plan and in the system tables |
 | Distribution: ALL | A small table copied to every node joins without moving rows |
 | Skew | Distributing by customer fills one slice more than the others |
-| Sort key | Finding one day reads less than half the rows that the unsorted table needs |
+| Sort key | With all rows on one slice, finding one day reads a small part of them. Without the key it reads all |
 | Materialized view | Same result from far fewer rows. It is out of date until REFRESH |
 | UNLOAD | Parquet files in one folder per month |
 | Spectrum | Files in S3 join with a local table, and a month filter reads 1 of 6 partitions |
@@ -61,7 +61,8 @@ Written, not run yet.
 - **In a plan, `DS_DIST_NONE` and `DS_DIST_ALL_NONE` are good.** `DS_BCAST_INNER` and `DS_DIST_BOTH` mean
   that rows travel between slices.
 - **A sort key works through block metadata.** Redshift stores the lowest and highest value of every 1 MB
-  block and skips blocks that cannot match.
+  block and skips blocks that cannot match. It cannot skip part of a block, so a sort key does nothing for
+  a table that is small for its number of slices: our 5 million sales, spread out, are read completely.
 - **COPY from Parquet matches columns by position**, and the types must fit. MAXERROR is only for text
   formats.
 - **VACUUM and materialized views affect each other.** VACUUM keeps deleted rows that an outdated view

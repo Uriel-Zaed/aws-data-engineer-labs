@@ -198,19 +198,25 @@ def check_distribution(db: Redshift, truth: wh.Expected) -> None:
 
 
 def check_sort_key(db: Redshift, truth: wh.Expected) -> None:
-    results = [db.run(wh.ONE_DAY.format(sales=name)) for name in ("sales", "sales_even")]
-    expect(
-        results[0].rows == results[1].rows == [truth.day],
-        f"both tables find the same {truth.day['lines']:,} sales of one day",
+    """Redshift can only skip whole blocks, so this needs a slice with more than one of them."""
+    db.run_all(
+        wh.statements("07_one_slice", table="slice_sorted", sort="sortkey (sold_at)")
+        + wh.statements("07_one_slice", table="slice_unsorted", sort="")
     )
-    steps = [db.steps(result.query_id) for result in results]
-    rows = [wh.scanned(s) for s in steps]
-    blocks = [wh.scanned(s, "blocks_read") for s in steps]
-    print(f"    blocks read: {blocks[0]} with the sort key, {blocks[1]} without")
+    names = ("sales", "slice_sorted", "slice_unsorted")
+    results = {name: db.run(wh.ONE_DAY.format(sales=name)) for name in names}
     expect(
-        rows[0] < rows[1] / 2,
-        f"with the sort key Redshift read {rows[0]:,} rows to find them, without it {rows[1]:,}",
+        all(result.rows == [truth.day] for result in results.values()),
+        f"every table finds the same {truth.day['lines']:,} sales of one day",
     )
+    read = {name: wh.scanned(db.steps(result.query_id)) for name, result in results.items()}
+    expect(
+        read["slice_sorted"] < read["slice_unsorted"] / 10,
+        f"on one slice, the sort key cuts the rows read from {read['slice_unsorted']:,}"
+        f" to {read['slice_sorted']:,}",
+    )
+    # Not a check: it depends on how many slices AWS gives the workgroup.
+    print(f"    spread over all slices, the sorted table still reads {read['sales']:,} rows")
 
 
 def check_materialized_view(db: Redshift, truth: wh.Expected) -> None:

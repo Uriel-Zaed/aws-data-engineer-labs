@@ -74,7 +74,7 @@ def files_to_load(store: Store, parts: int = 4) -> dict[str, bytes]:
 def statements(name: str, **values) -> list[str]:
     """Read a file from sql/, fill in ${placeholders} and split it into statements."""
     for key, value in values.items():
-        if key != "partitions" and not re.fullmatch(r"[\w:/.+=@,-]+", str(value)):
+        if key != "partitions" and not re.fullmatch(r"[\w:/.+=@,() -]*", str(value)):
             raise ValueError(f"unsafe value for {key}: {value!r}")
     text = Template((SQL_DIR / f"{name}.sql").read_text()).substitute(values)
     text = re.sub(r"^\s*--.*\n", "", text, flags=re.MULTILINE)
@@ -167,10 +167,10 @@ def rows_moved(steps: list[dict]) -> int:
     return sum(max(s["input_rows"] or 0, s["output_rows"] or 0) for s in moves)
 
 
-def scanned(steps: list[dict], column: str = "input_rows") -> int:
-    """Rows (or blocks) read from stored tables, before any WHERE. Scans of temporary results
+def scanned(steps: list[dict]) -> int:
+    """Rows read from stored tables, before any WHERE. Scans of temporary results
     have no table name."""
     scans = [s for s in steps if s["step"] == "scan" and s["table_name"]]
     if not scans:
         raise ValueError(f"no table scan in these steps: {steps}")
-    return sum(s[column] or 0 for s in scans)
+    return sum(s["input_rows"] or 0 for s in scans)

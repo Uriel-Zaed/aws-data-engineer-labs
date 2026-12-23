@@ -144,8 +144,16 @@ def test_reading_steps():
         step("scan", None, 10, None),
     ]
     assert wh.scanned(steps) == 1000
-    assert wh.scanned(steps, "blocks_read") == 2
     assert wh.rows_moved(steps) == 10
     assert wh.rows_moved(steps[:1]) == 0
     with pytest.raises(ValueError, match="no table scan"):
         wh.scanned(steps[1:])
+
+
+def test_both_one_slice_tables_differ_only_in_the_sort_key():
+    make = [
+        wh.statements("07_one_slice", table="t", sort=sort) for sort in ("sortkey (sold_at)", "")
+    ]
+    assert [len(sql) for sql in make] == [2, 2]
+    assert make[0][0].removesuffix(" sortkey (sold_at)") == make[1][0]
+    assert make[0][1] == make[1][1]
