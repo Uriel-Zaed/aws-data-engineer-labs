@@ -47,6 +47,21 @@ tf_init() {
   fi
 }
 
+# Terraform links to the provider in the shared cache. If another 'terraform init' rewrites that file
+# during a deployment, the provider is killed and resources can be left behind. So copy it first.
+# On a Mac the copy is instant and takes no extra space, because APFS shares the blocks.
+own_provider() {
+  local link source
+  [[ -d "$TF_DIR/.terraform/providers" ]] || return 0
+  while IFS= read -r link; do
+    source="$(cd "$link" && pwd -P)"
+    rm -rf "$link.copy"
+    cp -cR "$source" "$link.copy" 2>/dev/null || { rm -rf "$link.copy"; cp -R "$source" "$link.copy"; }
+    rm "$link"
+    mv "$link.copy" "$link"
+  done < <(find "$TF_DIR/.terraform/providers" -type l)
+}
+
 plan() {
   has_terraform || { echo "$NAME runs locally; nothing to deploy"; return; }
   require_aws
@@ -58,6 +73,7 @@ up() {
   has_terraform || { echo "$NAME runs locally; nothing to deploy"; return; }
   require_aws
   tf_init
+  own_provider
   if [[ "$number" == "00" ]]; then
     terraform -chdir="$TF_DIR" apply -input=false # shows the plan and asks first
   else
@@ -75,6 +91,7 @@ down() {
   [[ "$number" != "00" ]] || die "00 holds the Terraform state of every project; see its README to remove it"
   require_aws
   tf_init
+  own_provider
   terraform -chdir="$TF_DIR" destroy -input=false -auto-approve
 }
 
