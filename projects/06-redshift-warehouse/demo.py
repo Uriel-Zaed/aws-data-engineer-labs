@@ -164,7 +164,7 @@ def check_design(db: Redshift) -> None:
         and tables["stage_items"]["diststyle"].startswith("AUTO("),
         "tables use the styles ALL, KEY and EVEN, and AUTO where we chose nothing",
     )
-    good, bad = (tables[name]["skew_rows"] or 1 for name in ("orders", "orders_by_customer"))
+    good, bad = (float(tables[t]["skew_rows"] or 1) for t in ("orders", "orders_by_customer"))
     expect(
         bad > good * 1.2,
         f"customer_id is a bad key: the fullest slice has {bad} times the rows of the emptiest,"
