@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aws-data-engineer-labs"
+version = "0.1.0"
+description = "Small, disposable AWS data engineering projects with Terraform and Python"
+requires-python = ">=3.12"
+dependencies = [
+  "boto3>=1.45,<2",
+  "duckdb>=2.0,<3",
+  "fastavro>=1.14,<2",
+  "numpy>=2.5,<3",
+  "pandas>=3.1,<4",
+  "pyarrow>=27,<28",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9,<10", "ruff>=0.17,<0.18"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "projects/01-data-fundamentals"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
