@@ -18,14 +18,20 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9,<10", "ruff>=0.17,<0.18"]
+dev = ["moto[dynamodb]>=5.2,<6", "pytest>=9,<10", "ruff>=0.17,<0.18"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "projects/01-data-fundamentals", "projects/02-s3-data-lake", "projects/03-s3-tables-iceberg"]
+pythonpath = [
+  "src",
+  "projects/01-data-fundamentals",
+  "projects/02-s3-data-lake",
+  "projects/03-s3-tables-iceberg",
+  "projects/04-dynamodb-order-store",
+]
 
 [tool.ruff]
 line-length = 100
