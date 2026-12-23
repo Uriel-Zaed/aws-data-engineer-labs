@@ -31,6 +31,7 @@ pythonpath = [
   "projects/02-s3-data-lake",
   "projects/03-s3-tables-iceberg",
   "projects/04-dynamodb-order-store",
+  "projects/06-redshift-warehouse",
 ]
 
 [tool.ruff]

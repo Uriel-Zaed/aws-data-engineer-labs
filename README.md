@@ -12,7 +12,7 @@ right after it runs.
 | 03 | [S3 Tables and Iceberg](projects/03-s3-tables-iceberg) | Row-level deletes, schema evolution, time travel | Done |
 | 04 | [DynamoDB order store](projects/04-dynamodb-order-store) | Keys, indexes, capacity, TTL, Streams, fine-grained access | Done |
 | 05 | Aurora PostgreSQL | Indexes, locks, pgvector | Planned |
-| 06 | Redshift warehouse | COPY, distribution and sort keys, materialized views, Spectrum | Planned |
+| 06 | [Redshift warehouse](projects/06-redshift-warehouse) | COPY, distribution and sort keys, materialized views, Spectrum | Written, not run yet |
 | 07 | Redshift integrations | Federated queries, data sharing, Lambda UDF | Planned |
 | 08 | Storage and backup | EBS, EFS, AWS Backup | Planned |
 
