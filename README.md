@@ -8,7 +8,7 @@ right after it runs.
 |---|---|---|---|
 | 00 | [Bootstrap](projects/00-bootstrap) | Terraform state, budget alerts | Deployed |
 | 01 | [Data fundamentals](projects/01-data-fundamentals) | File formats, sampling, skew, validation, SQL | Done (local) |
-| 02 | Secure S3 data lake | Versioning, lifecycle, KMS, access points, replication, events | Planned |
+| 02 | [Secure S3 data lake](projects/02-s3-data-lake) | Versioning, lifecycle, KMS, access points, replication, events | Done |
 | 03 | S3 Tables and Iceberg | Row-level deletes, schema evolution, time travel | Planned |
 | 04 | DynamoDB order store | Keys, indexes, capacity, TTL, Streams, fine-grained access | Planned |
 | 05 | Aurora PostgreSQL | Indexes, locks, pgvector | Planned |

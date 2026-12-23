@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Small, disposable AWS data engineering projects with Terraform and Python"
 requires-python = ">=3.12"
 dependencies = [
-  "boto3>=1.45,<2",
+  "boto3[crt]>=1.45,<2", # crt: needed to use an "aws login" session
   "duckdb>=2.0,<3",
   "fastavro>=1.14,<2",
   "numpy>=2.5,<3",
@@ -24,7 +24,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "projects/01-data-fundamentals"]
+pythonpath = ["src", "projects/01-data-fundamentals", "projects/02-s3-data-lake"]
 
 [tool.ruff]
 line-length = 100

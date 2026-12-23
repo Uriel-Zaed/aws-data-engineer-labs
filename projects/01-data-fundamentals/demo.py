@@ -7,16 +7,11 @@ import pandas as pd
 from fundamentals import formats, queries, sampling, skew, validation
 
 from labs_common import store as store_module
+from labs_common.checks import expect
 
 
 def show(title: str, table: pd.DataFrame) -> None:
     print(f"\n== {title}\n{table.to_string(index=False)}")
-
-
-def expect(condition: bool, claim: str) -> None:
-    if not condition:
-        raise SystemExit(f"FAILED: {claim}")
-    print(f"ok: {claim}")
 
 
 def main() -> None:
