@@ -41,8 +41,16 @@ make demo P=08   # deploy, test, destroy
 The scripts that run on the servers are in [server_shell.py](server_shell.py), and the backup
 operations in [backup_ops.py](backup_ops.py).
 
-**Not run on AWS yet.** [The tests](../../tests/test_08_storage_and_backup.py) cover the comparison and
-the cleanup locally. Mounting, attaching, backups and restores can only be proven by AWS.
+[The tests](../../tests/test_08_storage_and_backup.py) cover the comparison and the cleanup locally.
+Mounting, attaching, backups and restores can only be proven by AWS.
+
+## Result
+
+Run on 2026-12-28 in `us-east-1`: all 22 checks passed. Deploying, testing and destroying took 16 minutes in
+total, and nothing was left running. Both restores were much faster than expected.
+
+`make leftovers` still listed about 30 deleted resources right after the run, because AWS updates its tag
+index late. Looking them up directly showed that they were gone, apart from servers in the state `terminated`.
 
 ## Running commands without SSH
 
@@ -98,4 +106,5 @@ and the reason why this repo does not contain a lock at all.
 ## Cost
 
 An estimated $0.05 or less per run, mostly two small servers and their public IP addresses at about $0.03
-per hour. The restores decide how long it takes: AWS promises no times, so expect 30 to 75 minutes.
+per hour. The restores decide how long it takes: AWS promises no times. Our run
+took 16 minutes, but a restore can take much longer.

@@ -249,7 +249,7 @@ def demo(out: dict, ec2, ssm, backup, dynamodb, tables, cleaner: Cleaner) -> Non
     # The volume is grown only now, so that no backup is running at the same time.
     check_growth(ssm, ec2, out, path, checksum)
 
-    print("waiting for the restores; the table can take half an hour or more")
+    print("waiting for the restores; they can take from minutes to over an hour")
     copy = ops.wait_for_restore(backup, volume_restore, "the volume").split("/")[-1]
     code = attach(ec2, copy, server_b, "/dev/sdf")
     expect(code is None, "the restored volume is in the other zone, attached to server B")
