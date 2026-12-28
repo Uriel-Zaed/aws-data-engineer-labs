@@ -1,6 +1,6 @@
 output "warehouses" {
   value = {
-    for name, group in aws_redshiftserverless_workgroup.this : name => {
+    for name, group in local.workgroups : name => {
       workgroup    = group.workgroup_name
       database     = aws_redshiftserverless_namespace.this[name].db_name
       secret_arn   = aws_redshiftserverless_namespace.this[name].admin_password_secret_arn

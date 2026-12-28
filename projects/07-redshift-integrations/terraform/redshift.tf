@@ -27,16 +27,17 @@ resource "aws_redshiftserverless_namespace" "this" {
   depends_on = [terraform_data.wait_for_roles]
 }
 
-resource "aws_redshiftserverless_workgroup" "this" {
-  for_each             = local.warehouses
-  workgroup_name       = "de-labs-integrations-${each.key}"
-  namespace_name       = aws_redshiftserverless_namespace.this[each.key].namespace_name
+# Not one resource with for_each: AWS refuses to create two workgroups in the same subnets at once.
+# The consumer therefore waits for the producer.
+resource "aws_redshiftserverless_workgroup" "producer" {
+  workgroup_name       = "de-labs-integrations-producer"
+  namespace_name       = aws_redshiftserverless_namespace.this["producer"].namespace_name
   base_capacity        = 4 # RPU, the smallest size
   max_capacity         = 4 # never scale up
   publicly_accessible  = false
-  enhanced_vpc_routing = each.value.routed
+  enhanced_vpc_routing = local.warehouses.producer.routed
   subnet_ids           = aws_subnet.private[*].id
-  security_group_ids   = [each.value.group]
+  security_group_ids   = [local.warehouses.producer.group]
 
   config_parameter {
     parameter_key   = "max_query_execution_time"
@@ -44,10 +45,34 @@ resource "aws_redshiftserverless_workgroup" "this" {
   }
 }
 
+resource "aws_redshiftserverless_workgroup" "consumer" {
+  workgroup_name       = "de-labs-integrations-consumer"
+  namespace_name       = aws_redshiftserverless_namespace.this["consumer"].namespace_name
+  base_capacity        = 4 # RPU, the smallest size
+  max_capacity         = 4 # never scale up
+  publicly_accessible  = false
+  enhanced_vpc_routing = local.warehouses.consumer.routed
+  subnet_ids           = aws_subnet.private[*].id
+  security_group_ids   = [local.warehouses.consumer.group]
+
+  config_parameter {
+    parameter_key   = "max_query_execution_time"
+    parameter_value = "300" # seconds; stops a runaway query
+  }
+  depends_on = [aws_redshiftserverless_workgroup.producer]
+}
+
+locals {
+  workgroups = {
+    producer = aws_redshiftserverless_workgroup.producer
+    consumer = aws_redshiftserverless_workgroup.consumer
+  }
+}
+
 # The last line of defence: after 2 RPU-hours ($0.75) a workgroup refuses queries.
 resource "aws_redshiftserverless_usage_limit" "compute" {
-  for_each      = local.warehouses
-  resource_arn  = aws_redshiftserverless_workgroup.this[each.key].arn
+  for_each      = local.workgroups
+  resource_arn  = each.value.arn
   usage_type    = "serverless-compute"
   amount        = 2
   period        = "monthly"
