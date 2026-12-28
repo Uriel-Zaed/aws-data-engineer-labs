@@ -1,6 +1,6 @@
 -- Start clean, so that the demo can run more than once.
 drop table if exists stage_orders, stage_items, products, products_even, prices,
-    orders, orders_by_customer, sales, sales_even cascade;
+    orders, orders_by_customer, sales, sales_even, slice_sorted, slice_unsorted cascade;
 drop user if exists analyst;
 create user analyst password disable;
 

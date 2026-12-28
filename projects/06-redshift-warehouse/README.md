@@ -37,7 +37,7 @@ make demo P=06   # deploy, test, destroy
 | Distribution: KEY | A join on the shared key moves no rows, in the plan and in the system tables |
 | Distribution: ALL | A small table copied to every node joins without moving rows |
 | Skew | Distributing by customer fills one slice more than the others |
-| Sort key | Finding one day reads less than half the rows that the unsorted table needs |
+| Sort key | With all rows on one slice, finding one day reads a small part of them. Without the key it reads all |
 | Materialized view | Same result from far fewer rows. It is out of date until REFRESH |
 | UNLOAD | Parquet files in one folder per month |
 | Spectrum | Files in S3 join with a local table, and a month filter reads 1 of 6 partitions |
@@ -52,7 +52,18 @@ only the demo can test them.
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-28 in `us-east-1`: all 34 checks passed. Deploying, testing and destroying took 10 minutes in
+total, and nothing was left running.
+
+| Design choice | Good | Bad |
+|---|---|---|
+| Rows sent between slices for a join | 0 (shared key) | 71,700 (EVEN) |
+| Fullest slice compared with the emptiest | 1.04x (`order_id`) | 154x (`customer_id`) |
+| Rows read to find one day, all rows on one slice | 128,978 (sort key) | 5,015,700 (none) |
+| Rows read for totals by month | 6 (materialized view) | 5,015,700 (table) |
+
+The first full run failed on the sort key, because the 5 million rows were spread over so many slices that
+no slice had a block to skip. That is why the test now puts all rows on one slice.
 
 ## Worth remembering
 
@@ -61,7 +72,8 @@ Written, not run yet.
 - **In a plan, `DS_DIST_NONE` and `DS_DIST_ALL_NONE` are good.** `DS_BCAST_INNER` and `DS_DIST_BOTH` mean
   that rows travel between slices.
 - **A sort key works through block metadata.** Redshift stores the lowest and highest value of every 1 MB
-  block and skips blocks that cannot match.
+  block and skips blocks that cannot match. It cannot skip part of a block, so a sort key does nothing for
+  a table that is small for its number of slices: our 5 million sales, spread out, are read completely.
 - **COPY from Parquet matches columns by position**, and the types must fit. MAXERROR is only for text
   formats.
 - **VACUUM and materialized views affect each other.** VACUUM keeps deleted rows that an outdated view
