@@ -59,9 +59,12 @@ Written, not run yet.
 - **The external schema takes a secret, not a password.** The secret has the keys `username` and
   `password`, and the IAM role of Redshift must be allowed to read it.
 - **Aurora PostgreSQL 17 refuses connections without TLS** by default. Older versions accept them.
-- **PostgreSQL checks passwords with SCRAM by default.** AWS does not say whether federated queries
-  support it, and a user reported a failure in 2023 ("authentication method 10 not supported"). The demo tries
-  SCRAM first, falls back to MD5 for this one user, and prints which one worked.
+- **Federated queries could not sign in with SCRAM**, the default password check of PostgreSQL. In the run
+  of 2026-12-28 Redshift answered "authentication method 10 not supported". The demo tries SCRAM first and
+  falls back to MD5 for this one user, whose connection is encrypted with TLS.
+- **`GRANT` on a datashare cannot run inside a transaction**, so the demo sends these statements one by one.
+- **AWS refuses to create two workgroups in the same subnets at the same time.** Terraform does that by
+  default, so here the consumer waits for the producer.
 - **Adding a schema to a datashare adds no tables.** Add them too, or set `INCLUDENEW` for future ones.
 - **Datashares can allow writes now.** They are read-only unless the producer grants more. Older course
   material says always read-only.

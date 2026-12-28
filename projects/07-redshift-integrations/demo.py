@@ -155,7 +155,7 @@ def open_live_schema(admin: Database, producer: Redshift, out: dict, role: str) 
 
     error, method = attempt(), "SCRAM"
     if error is not None and NO_SCRAM in str(error).lower():
-        # AWS does not document whether federated queries know SCRAM, the default of PostgreSQL.
+        # Federated queries did not know SCRAM, the default of PostgreSQL, in our run (see README).
         # MD5 is weaker, but here it only protects a random password inside TLS.
         print(f"    Redshift says: {first_line(error)}")
         ig.set_reader(admin, password, "md5")
@@ -163,8 +163,15 @@ def open_live_schema(admin: Database, producer: Redshift, out: dict, role: str) 
     if error is not None:
         raise error
     expect(True, f"Redshift signs in to Aurora with a secret, and the password check is {method}")
-    tls = admin.run("SELECT setting FROM pg_settings WHERE name = 'rds.force_ssl'")[0]["setting"]
-    expect(tls in ("1", "on"), "Aurora refuses connections without TLS, so this one is encrypted")
+    # Aurora hides rds.force_ssl from SQL, but shows its effect: which connections it accepts.
+    rules = admin.run(
+        "SELECT type FROM pg_hba_file_rules WHERE type LIKE 'host%'"
+        " AND 'all' = ANY(database) AND 'all' = ANY(user_name)"
+    )
+    expect(
+        [rule["type"] for rule in rules] == ["hostssl"],
+        "Aurora refuses connections without TLS, so this one is encrypted",
+    )
 
 
 def check_federated(producer: Redshift, store) -> None:
@@ -224,7 +231,8 @@ def check_live(admin: Database, producer: Redshift, store) -> None:
 
 def check_sharing(producer: Redshift, consumer: Redshift, warehouses: dict, store) -> None:
     source, target = warehouses["producer"]["namespace_id"], warehouses["consumer"]["namespace_id"]
-    producer.run_all(ig.share(target))
+    for statement in ig.share(target):
+        producer.run(statement)  # one by one: this GRANT is refused in a transaction
     wait_until(
         lambda: (
             consumer.run(
