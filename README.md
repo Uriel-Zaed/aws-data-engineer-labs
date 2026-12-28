@@ -17,6 +17,7 @@ right after it runs.
 | 08 | [Storage and backup](projects/08-storage-and-backup) | EBS, EFS, AWS Backup | Done |
 | 09 | [Lambda file pipeline](projects/09-lambda-file-pipeline) | S3 events, retries, layers, memory, SAM | Done |
 | 10 | [Containers](projects/10-containers) | Docker, ECR, ECS on Fargate, AWS Batch, task roles | Done |
+| 11 | [Database migration](projects/11-database-migration) | DMS, full load, change data capture, VPC endpoints | Done |
 
 ## Quickstart
 

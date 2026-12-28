@@ -39,6 +39,7 @@ pythonpath = [
   "projects/09-lambda-file-pipeline/functions",
   "projects/10-containers",
   "projects/10-containers/container",
+  "projects/11-database-migration",
 ]
 
 [tool.ruff]

@@ -1,0 +1,37 @@
+{
+  "rules": [
+    {
+      "rule-type": "selection",
+      "rule-id": "1",
+      "rule-name": "orders",
+      "rule-action": "include",
+      "object-locator": { "schema-name": "public", "table-name": "orders" }
+    },
+    {
+      "rule-type": "selection",
+      "rule-id": "2",
+      "rule-name": "customers",
+      "rule-action": "include",
+      "object-locator": { "schema-name": "public", "table-name": "customers" }
+    },
+    {
+      "rule-type": "transformation",
+      "rule-id": "3",
+      "rule-name": "no-email",
+      "rule-target": "column",
+      "rule-action": "remove-column",
+      "object-locator": { "schema-name": "public", "table-name": "customers", "column-name": "email" }
+    },
+    {
+      "rule-type": "transformation",
+      "rule-id": "4",
+      "rule-name": "order-of-changes",
+      "rule-target": "column",
+      "rule-action": "add-column",
+      "object-locator": { "schema-name": "public", "table-name": "%" },
+      "value": "change_seq",
+      "expression": "$AR_H_CHANGE_SEQ",
+      "data-type": { "type": "string", "length": 50 }
+    }
+  ]
+}
