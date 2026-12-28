@@ -10,8 +10,8 @@ from urllib.parse import quote_plus
 
 import boto3
 import pyarrow.parquet as pq
-import sample_files as sample
 
+from labs_common import order_files as sample
 from labs_common import store as store_module
 from labs_common.checks import expect, terraform_outputs, wait_until
 

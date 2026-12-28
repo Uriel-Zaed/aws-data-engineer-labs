@@ -1,4 +1,4 @@
-"""The CSV files that the demo and the tests send through the pipeline."""
+"""CSV files with orders, good and bad, for the projects that clean them (09 and 10)."""
 
 import pandas as pd
 

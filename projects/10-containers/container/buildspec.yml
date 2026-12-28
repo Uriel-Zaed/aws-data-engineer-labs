@@ -1,0 +1,9 @@
+# What CodeBuild does. Everything is in one phase, because a failed command ends the phase, while a
+# later phase such as post_build would still run and push.
+version: 0.2
+phases:
+  build:
+    commands:
+      - aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGE%%/*}"
+      - docker build --tag "$IMAGE" .
+      - docker push "$IMAGE"

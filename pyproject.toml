@@ -37,6 +37,8 @@ pythonpath = [
   "projects/08-storage-and-backup",
   "projects/09-lambda-file-pipeline",
   "projects/09-lambda-file-pipeline/functions",
+  "projects/10-containers",
+  "projects/10-containers/container",
 ]
 
 [tool.ruff]

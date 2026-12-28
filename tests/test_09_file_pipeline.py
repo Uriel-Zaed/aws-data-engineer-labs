@@ -12,11 +12,11 @@ import bench
 import boto3
 import pyarrow.parquet as pq
 import pytest
-import sample_files as sample
 import yaml
 from clean_orders import COLUMNS, SCHEMA, BadFile, clean, to_csv, to_parquet
 from moto import mock_aws
 
+from labs_common import order_files as sample
 from labs_common import store
 
 PROJECT = Path(__file__).parent.parent / "projects/09-lambda-file-pipeline"
