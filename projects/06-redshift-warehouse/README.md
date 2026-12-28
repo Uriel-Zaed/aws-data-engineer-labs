@@ -52,7 +52,18 @@ only the demo can test them.
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-28 in `us-east-1`: all 34 checks passed. Deploying, testing and destroying took 10 minutes in
+total, and nothing was left running.
+
+| Design choice | Good | Bad |
+|---|---|---|
+| Rows sent between slices for a join | 0 (shared key) | 71,700 (EVEN) |
+| Fullest slice compared with the emptiest | 1.04x (`order_id`) | 154x (`customer_id`) |
+| Rows read to find one day, all rows on one slice | 128,978 (sort key) | 5,015,700 (none) |
+| Rows read for totals by month | 6 (materialized view) | 5,015,700 (table) |
+
+The first full run failed on the sort key, because the 5 million rows were spread over so many slices that
+no slice had a block to skip. That is why the test now puts all rows on one slice.
 
 ## Worth remembering
 
