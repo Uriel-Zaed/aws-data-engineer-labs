@@ -40,7 +40,21 @@ Whether DMS really writes such files can only be proven by AWS.
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-28 in `us-east-1`: all 9 checks passed, in 34 minutes from deploying to the last resource destroyed.
+After the last check the script itself ended with an error, because it stopped a task that DMS called "not
+running". That step was not needed and is gone. The corrected script has only been rehearsed locally.
+
+| Measured | Result |
+|---|---|
+| Full copy of 2,000 orders and 200 customers, from starting the task | 28 seconds |
+| Rounds of changes made during that time | 7 |
+| Orders in Aurora and rebuilt from S3, before the interruption | 2,017 and 2,017 |
+| Orders in Aurora and rebuilt from S3, after the interruption | 2,024 and 2,024 |
+| Creating the DMS replication instance | 12 minutes 41 seconds |
+| Deleting the Aurora instance | 11 minutes 11 seconds |
+
+DMS 3.6.1 signs in with passwords stored as `scram-sha-256`, the default of Aurora PostgreSQL 17. The DMS guide
+does not say so, which is why the demo would fall back to `md5`.
 
 ## From changes to a table
 
@@ -78,7 +92,7 @@ comes from `$AR_H_CHANGE_SEQ`, a number that DMS counts up with every change.
 
 ## Cost
 
-About $0.20 per run, estimated for 45 minutes: Aurora at up to $0.12 an hour, DMS at $0.04, the endpoint for
+About $0.20 per run, estimated: Aurora at up to $0.12 an hour, DMS at $0.04, the endpoint for
 Secrets Manager at $0.01, and storage. The endpoint for S3 is free. The two secrets and the logs are a few cents
 at most.
 

@@ -142,8 +142,7 @@ def main() -> None:
         check_interruption(run, shop)
         for name, table in run.statistics().items():
             counts = {key: table[key] for key in ("FullLoadRows", "Inserts", "Updates", "Deletes")}
-            print(f"    DMS counted for {name}: {counts}")
-        run.stop()  # so that destroying does not have to wait for it
+            print(f"    DMS counted for {name} since it resumed: {counts}")
     print("\nAll checks passed.")
 
 

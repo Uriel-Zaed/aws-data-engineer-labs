@@ -44,6 +44,7 @@ class Migration:
         )
 
     def stop(self) -> None:
+        self.wait_for("running")  # DMS refuses to stop a task that is still starting
         self.dms.stop_replication_task(ReplicationTaskArn=self.out["task_arn"])
         self.wait_for("stopped")
 
