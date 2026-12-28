@@ -44,7 +44,17 @@ roles and DataSync can only be proven by AWS.
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-28 in `us-east-1`: all 14 checks passed. Deploying, testing and destroying took 13 minutes in
+total, and nothing was left running.
+
+| DataSync run | Copied | Duration, as DataSync reports it |
+|---|---|---|
+| First, 4 files | 65,227 bytes | 9 seconds |
+| Second, nothing changed | 0 bytes | 9 seconds |
+| Third, one file changed, one finished, one deleted | 43,258 bytes | 6 seconds |
+
+The second run took as long as the first, because comparing both sides is most of the work with files this
+small. Creating the SFTP server took 2 minutes 48 seconds.
 
 ## Which service moves the data?
 
