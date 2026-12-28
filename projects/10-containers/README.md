@@ -43,7 +43,17 @@ itself, the roles and the retries can only be proven by AWS.
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-28 in `us-east-1`: all 13 checks passed. Deploying, building, testing and destroying took 7
+minutes in total, and nothing was left running.
+
+| Step | Time |
+|---|---|
+| CodeBuild makes and pushes the image (132 MB) | 44 seconds |
+| Fargate starts a container | 27 seconds |
+| The container cleans one small file and stops | 19 seconds |
+
+For one small file, starting took longer than the work. That is why Lambda suits short jobs, and containers
+suit long ones or many files per run.
 
 ## The two roles
 
