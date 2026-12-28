@@ -101,3 +101,12 @@ few cents at most. Nothing here has an hourly price while no container is runnin
 
 Nothing should be left behind except `AWSServiceRoleForBatch` and `AWSServiceRoleForECS`, two free roles that
 AWS creates in an account the first time these services are used.
+
+Batch also registers its own ECS task definition, `de-labs-clean-orders`, and leaves it there. It is only a
+record and costs nothing. To retire it:
+
+```bash
+aws ecs deregister-task-definition --task-definition de-labs-clean-orders:1
+```
+
+The number at the end rises with every run.
