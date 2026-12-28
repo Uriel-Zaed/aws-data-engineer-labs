@@ -45,7 +45,18 @@ the demo can test them.
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-28 in `us-east-1`: all 28 checks passed. Deploying, testing and destroying took 22 minutes in
+total, and nothing was left running.
+
+| Question | Answer |
+|---|---|
+| Products that crossed the network for a filter on one category | 7 of 40, because Aurora ran the filter |
+| Shared rows the consumer read, without a table of its own | 4,940 |
+| Lambda calls for 200 rows | 2, or 20 with at most 10 rows in a batch |
+| Compute charged when the checks ended | 720 RPU-seconds, about $0.08 for both warehouses |
+
+Aurora's automatic snapshot can stay listed for a minute or two after the cluster is gone. It then
+disappears without help.
 
 ## Worth remembering
 
