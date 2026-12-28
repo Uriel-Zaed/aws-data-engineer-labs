@@ -11,9 +11,9 @@ right after it runs.
 | 02 | [Secure S3 data lake](projects/02-s3-data-lake) | Versioning, lifecycle, KMS, access points, replication, events | Done |
 | 03 | [S3 Tables and Iceberg](projects/03-s3-tables-iceberg) | Row-level deletes, schema evolution, time travel | Done |
 | 04 | [DynamoDB order store](projects/04-dynamodb-order-store) | Keys, indexes, capacity, TTL, Streams, fine-grained access | Done |
-| 05 | Aurora PostgreSQL | Indexes, locks, pgvector | Planned |
-| 06 | Redshift warehouse | COPY, distribution and sort keys, materialized views, Spectrum | Planned |
-| 07 | Redshift integrations | Federated queries, data sharing, Lambda UDF | Planned |
+| 05 | [Aurora PostgreSQL](projects/05-aurora-postgresql) | Indexes, locks, pgvector | Done |
+| 06 | [Redshift warehouse](projects/06-redshift-warehouse) | COPY, distribution and sort keys, materialized views, Spectrum | Done |
+| 07 | [Redshift integrations](projects/07-redshift-integrations) | Federated queries, data sharing, Lambda UDF | Done |
 | 08 | [Storage and backup](projects/08-storage-and-backup) | EBS, EFS, AWS Backup | Done |
 
 ## Quickstart
