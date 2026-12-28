@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["moto[dynamodb]>=5.2,<6", "pytest>=9,<10", "ruff>=0.17,<0.18"]
+dev = ["moto[dynamodb,s3]>=5.2,<6", "pytest>=9,<10", "pyyaml>=6,<7", "ruff>=0.17,<0.18"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -35,6 +35,8 @@ pythonpath = [
   "projects/06-redshift-warehouse",
   "projects/07-redshift-integrations",
   "projects/08-storage-and-backup",
+  "projects/09-lambda-file-pipeline",
+  "projects/09-lambda-file-pipeline/functions",
 ]
 
 [tool.ruff]

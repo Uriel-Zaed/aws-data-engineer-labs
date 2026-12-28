@@ -1,0 +1,65 @@
+# The same pipeline for AWS SAM, to compare with ../terraform. Nothing here is deployed by this repo.
+# With the SAM CLI it would be: sam build && sam deploy --guided
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31 # this line makes it SAM: AWS expands it to CloudFormation
+Description: CSV files in, Parquet files out
+
+Parameters:
+  BucketName: # known before the bucket exists, because the function's policies refer to it
+    Type: String
+
+Resources:
+  Pipeline:
+    Type: AWS::Serverless::Function # also creates the role
+    Properties:
+      CodeUri: ../functions/
+      Handler: pipeline.handler
+      Runtime: python3.13
+      Architectures: [arm64]
+      MemorySize: 512
+      Timeout: 60
+      Layers:
+        - arn:aws:lambda:us-east-1:336392948345:layer:AWSSDKPandas-Python313-Arm64:18
+      Environment:
+        Variables:
+          DONE_TABLE:
+            Ref: Done
+      Policies: # ready-made SAM policies: short, but for the whole bucket and not per folder
+        - S3CrudPolicy:
+            BucketName:
+              Ref: BucketName
+        - DynamoDBCrudPolicy:
+            TableName:
+              Ref: Done
+      Events:
+        NewFile: # replaces the notification and the permission in Terraform
+          Type: S3
+          Properties:
+            Bucket:
+              Ref: Files
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: incoming/
+                  - Name: suffix
+                    Value: .csv
+      EventInvokeConfig:
+        MaximumRetryAttempts: 2
+        DestinationConfig:
+          OnFailure:
+            Type: SQS # without a Destination, SAM creates the queue
+
+  Files:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName:
+        Ref: BucketName
+
+  Done:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey:
+        Name: file
+        Type: String
