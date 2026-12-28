@@ -15,6 +15,7 @@ right after it runs.
 | 06 | [Redshift warehouse](projects/06-redshift-warehouse) | COPY, distribution and sort keys, materialized views, Spectrum | Done |
 | 07 | [Redshift integrations](projects/07-redshift-integrations) | Federated queries, data sharing, Lambda UDF | Done |
 | 08 | [Storage and backup](projects/08-storage-and-backup) | EBS, EFS, AWS Backup | Done |
+| 09 | [Lambda file pipeline](projects/09-lambda-file-pipeline) | S3 events, retries, layers, memory, SAM | Written, not run yet |
 
 ## Quickstart
 
