@@ -40,7 +40,18 @@ DynamoDB. Events, retries, memory and timeouts can only be proven by AWS.
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-28 in `us-east-1`: all 12 checks passed. Deploying, testing and destroying took 6 minutes in
+total, half of it waiting for the retries, and nothing was left running.
+
+| The same calculation | Time | Compute for a million runs |
+|---|---|---|
+| 512 MB | 4.94 s | $33 |
+| 1,769 MB | 1.44 s | $33 |
+
+With 3.5 times the memory it was 3.4 times as fast, **for the same price**. That holds for work that keeps
+the processor busy. A function that mostly waits for something else would only become more expensive.
+
+For the 24 files that arrived together, Lambda had started 4 environments and reused them.
 
 ## Running twice must be safe
 
