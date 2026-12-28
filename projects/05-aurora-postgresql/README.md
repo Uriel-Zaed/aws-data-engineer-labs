@@ -46,7 +46,16 @@ therefore switches scans or indexes off, so that it can compare both ways.
 
 ## Result
 
-Not run on AWS yet.
+Run on 2026-12-23 in `us-east-1`: all 28 checks passed, and nothing was left running. Deploying, testing
+and destroying took 22 minutes, most of it waiting for AWS to create and delete the database instance.
+
+| Asking for 5 kitchen products near a sports product | Rows returned |
+|---|---|
+| HNSW index, filter applied afterwards | 0 |
+| The same with iterative scans | 5 |
+
+An earlier run stopped during the deployment, because another `terraform init` replaced the shared provider
+file while it was in use. Every deployment now runs [its own copy](../../scripts/lab.sh).
 
 ## Worth remembering
 
