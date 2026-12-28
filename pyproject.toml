@@ -34,6 +34,7 @@ pythonpath = [
   "projects/05-aurora-postgresql",
   "projects/06-redshift-warehouse",
   "projects/07-redshift-integrations",
+  "projects/08-storage-and-backup",
 ]
 
 [tool.ruff]
