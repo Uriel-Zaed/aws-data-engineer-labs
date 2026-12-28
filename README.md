@@ -18,6 +18,7 @@ right after it runs.
 | 09 | [Lambda file pipeline](projects/09-lambda-file-pipeline) | S3 events, retries, layers, memory, SAM | Done |
 | 10 | [Containers](projects/10-containers) | Docker, ECR, ECS on Fargate, AWS Batch, task roles | Done |
 | 11 | [Database migration](projects/11-database-migration) | DMS, full load, change data capture, VPC endpoints | Done |
+| 12 | [File transfers](projects/12-file-transfers) | SFTP with Transfer Family, DataSync | Done |
 
 ## Quickstart
 
