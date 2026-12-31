@@ -3,19 +3,23 @@
 To run them: install Java 17 or newer, then .venv/bin/pip install -e ".[spark]"
 """
 
+import importlib.util
+from datetime import datetime
 from pathlib import Path
 
+import boto3
 import deliveries
 import pytest
+from botocore.stub import Stubber
 
 from labs_common.store import generate
 
 PROJECT = Path(__file__).parent.parent / "projects/14-glue-etl"
-pyspark = pytest.importorskip("pyspark")
 
 
 @pytest.fixture(scope="module")
 def spark():
+    pytest.importorskip("pyspark")
     from pyspark.sql import SparkSession
 
     try:
@@ -86,3 +90,40 @@ def test_dollars_pass_every_check_of_a_single_row(check):
     """That is why the draft is also judged as a whole."""
     checked = check(deliveries.in_dollars(generate(orders=300).orders))
     assert set(problems(checked).values()) == {None}
+
+
+def load_demo():
+    spec = importlib.util.spec_from_file_location("demo_14", PROJECT / "demo.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_demo_finds_the_jobs_of_a_workflow_run():
+    """The stubber compares every request and answer with the API definition of AWS."""
+    lab = load_demo().Lab.__new__(load_demo().Lab)
+    lab.out, lab.seconds = {"workflow": "w"}, 0
+    lab.glue = boto3.client(
+        "glue", region_name="us-east-1", aws_access_key_id="x", aws_secret_access_key="x"
+    )
+    ask = {"Name": "w", "RunId": "wr_1"}
+
+    def job(name, state, seconds, **more):
+        run = {"JobName": name, "JobRunState": state, "ExecutionTime": seconds, **more}
+        return {"Type": "JOB", "Name": name, "JobDetails": {"JobRuns": [run]}}
+
+    nodes = [
+        {"Type": "TRIGGER", "Name": "de-labs-start"},
+        job("de-labs-clean", "SUCCEEDED", 70),
+        job("de-labs-publish", "FAILED", 30, ErrorMessage="a rule failed"),
+        {"Type": "JOB", "Name": "de-labs-never-started", "JobDetails": {}},
+    ]
+    run = {"Status": "COMPLETED", "StartedOn": datetime(2026, 1, 1), "Graph": {"Nodes": nodes}}
+    with Stubber(lab.glue) as stub:
+        stub.add_response("start_workflow_run", {"RunId": "wr_1"}, {"Name": "w"})
+        stub.add_response("get_workflow_run", {"Run": run}, {**ask, "IncludeGraph": True})
+        stub.add_response("get_workflow_run_properties", {"RunProperties": {"rows": "5"}}, ask)
+        found = lab.run()
+    assert found["states"] == {"clean": "SUCCEEDED", "publish": "FAILED"}
+    assert found["notes"] == {"rows": "5"}
+    assert lab.seconds == 70 + 60  # every job is billed for at least one minute

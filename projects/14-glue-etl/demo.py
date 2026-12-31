@@ -44,17 +44,16 @@ class Lab:
         run_id = self.glue.start_workflow_run(Name=name)["RunId"]
 
         def ended() -> dict | None:
-            run = self.glue.get_workflow_run(Name=name, RunId=run_id)["Run"]
+            run = self.glue.get_workflow_run(Name=name, RunId=run_id, IncludeGraph=True)["Run"]
             return run if run["Status"] not in ("RUNNING", "STOPPING") else None
 
         run = wait_until(ended, "the workflow", timeout=1200, interval=10)
+        # The graph lists the job runs that belong to this workflow run.
         jobs = {}
-        for job in self.out["jobs"]:
-            for found in self.glue.get_job_runs(JobName=job, MaxResults=5)["JobRuns"]:
-                properties = found.get("Arguments", {})
-                if properties.get("--WORKFLOW_RUN_ID") == run_id:
-                    jobs[job.removeprefix("de-labs-")] = found
-                    self.seconds += max(60, found["ExecutionTime"])
+        for node in run["Graph"]["Nodes"]:
+            for found in node.get("JobDetails", {}).get("JobRuns", []):
+                jobs[node["Name"].removeprefix("de-labs-")] = found
+                self.seconds += max(60, found["ExecutionTime"])
         states = {job: found["JobRunState"] for job, found in jobs.items()}
         times = {job: found["ExecutionTime"] for job, found in jobs.items()}
         print(f"    workflow {run['Status']}, jobs {states}, seconds {times}")
