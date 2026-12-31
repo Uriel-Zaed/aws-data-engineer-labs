@@ -46,6 +46,7 @@ pythonpath = [
   "projects/14-glue-etl",
   "projects/14-glue-etl/jobs",
   "projects/16-kinesis",
+  "projects/19-opensearch",
 ]
 
 [tool.ruff]
