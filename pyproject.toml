@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["moto[dynamodb,s3]>=5.2,<6", "pytest>=9,<10", "pyyaml>=6,<7", "ruff>=0.17,<0.18"]
+spark = ["pyspark>=4.1,<4.2"] # what Glue 6.0 runs; needs Java 17
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -42,6 +43,8 @@ pythonpath = [
   "projects/11-database-migration",
   "projects/12-file-transfers",
   "projects/13-athena",
+  "projects/14-glue-etl",
+  "projects/14-glue-etl/jobs",
 ]
 
 [tool.ruff]

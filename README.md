@@ -20,6 +20,7 @@ right after it runs.
 | 11 | [Database migration](projects/11-database-migration) | DMS, full load, change data capture, VPC endpoints | Done |
 | 12 | [File transfers](projects/12-file-transfers) | SFTP with Transfer Family, DataSync | Done |
 | 13 | [Athena and the Glue Catalog](projects/13-athena) | Crawler, partition projection, Parquet, workgroups, Iceberg | Done |
+| 14 | [Glue ETL](projects/14-glue-etl) | Spark jobs, bookmarks, data quality, workflow | Done |
 
 ## Quickstart
 
