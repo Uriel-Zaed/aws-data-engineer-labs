@@ -43,7 +43,18 @@ only be proven by AWS.
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-31 in `us-east-1`: all 11 checks passed. Deploying, testing and destroying took 18 minutes in
+total, and nothing was left running.
+
+| The workflow runs with | Job 1 | Job 2 | Reaches the table |
+|---|---|---|---|
+| A messy delivery of 1,006 rows | 68 s | 63 s | 1,000 orders, and 6 rows are set aside |
+| Nothing new | 47 s | 45 s | Nothing |
+| 1,000 orders in dollars | 70 s | 61 s, failed on purpose | Nothing |
+| The same file, corrected | 66 s | 58 s | 1,000 orders |
+
+It took four attempts. The first three stopped early, because of the deployment and the demo script, not the Spark
+jobs. Two of the reasons are worth knowing, and are listed below: the on-demand trigger, and `COMPLETED`.
 
 ## Why a draft?
 
@@ -74,7 +85,7 @@ a factor of 100 is a problem nobody can see in a single row.
 
 ## Cost
 
-An estimated $0.15 to $0.30 per run. A job is billed per second and for at least 1 minute, here for 2 DPUs at $0.308
+About $0.09 per run, for 0.28 DPU-hours. A job is billed per second and for at least 1 minute, here for 2 DPUs at $0.308
 an hour. Starting up is slower than the work itself with data this small.
 
 The log groups `/aws-glue/jobs/output` and `/aws-glue/jobs/error` are shared by all jobs of an account. This project
