@@ -39,11 +39,16 @@ make demo P=16   # deploy, test, destroy
 
 ## Result
 
-Written, not run yet.
+Written, not run to the end yet.
 
 ## Too much for a shard
 
-A shard accepts 1,000 records or 1 MB a second. Beyond that, `ProvisionedThroughputExceededException`:
+A shard accepts 1,000 records or 1 MB a second. Beyond that, `ProvisionedThroughputExceededException`.
+
+It is not that strict for short peaks, though. On the first run of this demo, a shard took 1,600 records a second for
+10 seconds and refused none. A shard can go above its limit for a while with capacity it has saved up. AWS describes
+this only for [large records](https://docs.aws.amazon.com/streams/latest/dev/large-records.html), so do not count on
+it. The demo goes on until the shard refuses.
 
 | Cause | What helps |
 |---|---|

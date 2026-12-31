@@ -122,7 +122,27 @@ def test_press_counts_what_was_refused(monkeypatch):
     monkeypatch.setattr("time.sleep", lambda seconds: None)
     load = kinesis.press(Busy(times=99), NAME, "x", ["a", "b"], per_second=400, seconds=2)
     assert (len(load.accepted), load.refused, load.share_refused) == (400, 400, 0.5)
-    assert len(set(load.accepted)) == 400
+    assert len(set(load.accepted)) == 400 and load.seconds == 2
+
+
+class Saved(Busy):
+    """A stream that accepts everything at first, and later refuses half of each batch."""
+
+    def put_records(self, StreamName, Records):  # noqa: N803
+        self.times += 1
+        half = len(Records) // 2 if self.times > 8 else len(Records)
+        good = {"SequenceNumber": "1", "ShardId": "s"}
+        return {"Records": [good if n < half else {"ErrorCode": "x"} for n in range(len(Records))]}
+
+
+def test_press_goes_on_until_the_shard_has_refused_for_a_while():
+    """This one needs real time: 8 ticks of 0.1 seconds without a refusal, then 10 more."""
+    load = kinesis.press(
+        Saved(times=0), NAME, "x", ["a"], per_second=100, seconds=60, after_refusal=1, ticks=10
+    )
+    assert load.seconds == 2
+    assert load.share_refused == 0.5
+    assert len(load.accepted) + load.refused == 180
 
 
 def test_a_bad_record_does_not_stop_the_consumer(client):

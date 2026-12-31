@@ -87,40 +87,56 @@ def _put(client, stream: str, records: list[tuple[str, bytes]]) -> list[tuple[st
 class Load:
     accepted: list[str]  # the event_id of each
     refused: int
-
-    @property
-    def share_refused(self) -> float:
-        return self.refused / (self.refused + len(self.accepted))
+    share_refused: float  # from the first refusal on
+    seconds: int
 
 
 def press(
-    client, stream: str, name: str, keys: list[str], per_second: int, seconds: int, ticks: int = 4
+    client,
+    stream: str,
+    name: str,
+    keys: list[str],
+    per_second: int,
+    seconds: int,
+    after_refusal: int | None = None,
+    ticks: int = 4,
 ) -> Load:
-    """Send at a steady rate, spread evenly over the keys, and do not repeat what is refused."""
+    """Send at a steady rate, spread evenly over the keys, and do not repeat what is refused.
+
+    With after_refusal, stop that many seconds after the first refusal. A shard accepts too much
+    for a while, using capacity that it saved up before. Only then does it keep to its limit.
+    """
     size = per_second // ticks
-    batches = [
-        [
+
+    def one(tick: int) -> tuple[list[str], int]:
+        """Send the events of one tick. Returns the accepted ones, and how many were refused."""
+        batch = [
             (keys[n % len(keys)], encode({"event_id": f"{name}-{n}", "customer_id": name}))
             for n in range(tick * size, (tick + 1) * size)
         ]
-        for tick in range(seconds * ticks)
-    ]
+        failed = {data for _, data in _put(client, stream, batch)}
+        names = [json.loads(data)["event_id"] for _, data in batch if data not in failed]
+        return names, len(failed)
 
-    def ids(records: list[tuple[str, bytes]]) -> set[str]:
-        return {json.loads(data)["event_id"] for _, data in records}
-
-    start = time.monotonic()
+    start, first, replies = time.monotonic(), None, []
     with ThreadPoolExecutor(max_workers=16) as pool:
-        replies = []
-        for tick, batch in enumerate(batches):
+        for tick in range(seconds * ticks):
             time.sleep(max(0, start + tick / ticks - time.monotonic()))
-            replies.append((batch, pool.submit(_put, client, stream, batch)))
-        accepted, refused = [], 0
-        for batch, reply in replies:
-            failed = reply.result()
-            refused += len(failed)
-            accepted += sorted(ids(batch) - ids(failed))
-    return Load(accepted, refused)
+            replies.append(pool.submit(one, tick))
+            if first is None:
+                refusing = (n for n, r in enumerate(replies) if r.done() and r.result()[1])
+                first = next(refusing, None)
+            if None not in (first, after_refusal) and tick + 1 >= first + after_refusal * ticks:
+                break
+    results = [reply.result() for reply in replies]
+    refused = sum(count for _, count in results)
+    since = results[first or 0 :]
+    return Load(
+        accepted=[name for names, _ in results for name in names],
+        refused=refused,
+        share_refused=refused / (len(since) * size),
+        seconds=-(-len(results) // ticks),
+    )
 
 
 # --- consumer -----------------------------------------------------------------------------------
@@ -179,7 +195,7 @@ def _read(client, stream: str, shard: str) -> list[Record]:
         if not reply["Records"] and reply.get("MillisBehindLatest", 0) == 0:
             break  # an open shard never ends, but there is nothing more right now
         iterator = reply.get("NextShardIterator")
-        time.sleep(0.4)  # a shard allows 5 reads per second, for all its consumers together
+        time.sleep(0.5)  # a shard allows 5 reads per second, for all its consumers together
     return found
 
 

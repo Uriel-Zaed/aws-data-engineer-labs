@@ -15,7 +15,8 @@ REGION = "us-east-1"
 QUIET = ["customer-4", "customer-10", "customer-13", "customer-2"]
 BUSY = ["customer-7", "customer-9"]  # by bad luck, both belong to the first shard
 PER_SECOND = 1_600  # a shard accepts 1,000 records a second, so two shards have room for this
-SECONDS = 10
+PATIENCE = 180  # seconds until a shard has to refuse something
+WINDOW = 10  # seconds to go on after that
 SALTS = 64
 BAD = b"this is not JSON"
 
@@ -31,12 +32,22 @@ class Lab:
         self.s3 = boto3.client("s3", region_name=REGION)
         self.accepted: list[str] = []
 
-    def press(self, name: str, keys: list[str]) -> float:
-        """Send for a while, and return the share of the events that Kinesis refused."""
-        load = kinesis.press(self.kinesis, self.stream, name, keys, PER_SECOND, SECONDS)
+    def press(self, name: str, keys: list[str], seconds: int | None = None) -> kinesis.Load:
+        """Send for some seconds, or without them until Kinesis has refused events for a while."""
+        load = kinesis.press(
+            self.kinesis,
+            self.stream,
+            name,
+            keys,
+            PER_SECOND,
+            seconds or PATIENCE,
+            after_refusal=None if seconds else WINDOW,
+        )
         self.accepted += load.accepted
-        print(f"    {len(load.accepted):,} accepted, {load.refused:,} refused")
-        return load.share_refused
+        print(
+            f"    {load.seconds} seconds: {len(load.accepted):,} accepted, {load.refused:,} refused"
+        )
+        return load
 
     def split(self, at: str) -> None:
         """Split a shard, so that this key and all behind it move to a shard of their own."""
@@ -96,25 +107,31 @@ def check_hot_shard(lab: Lab) -> None:
     print(f"two busy customers send {PER_SECOND:,} events a second, to the same shard")
     shards = kinesis.open_shards(lab.kinesis, lab.stream)
     same = {kinesis.shard_for(shards, key) for key in BUSY}
-    refused = lab.press("two-before", BUSY)
+    before = lab.press("two-before", BUSY)
     expect(
-        len(same) == 1 and refused > 0.15,
-        f"{refused:.0%} are refused, although the other shard has nothing to do",
+        len(same) == 1 and before.share_refused > 0.15,
+        f"in the end {before.share_refused:.0%} are refused, and the other shard has nothing to do",
     )
     lab.split(at=max(BUSY, key=kinesis.position))
-    refused = lab.press("two-after", BUSY)
-    expect(refused < 0.05, f"after splitting the shard between them, {refused:.0%} are refused")
+    after = lab.press("two-after", BUSY, before.seconds)
+    expect(
+        after.share_refused < 0.05,
+        f"with the shard split between them, {after.share_refused:.0%} are refused",
+    )
 
 
 def check_hot_key(lab: Lab) -> None:
     print("now a single customer sends as much as both did together")
-    refused = lab.press("one-key", BUSY[:1])
-    expect(refused > 0.15, f"{refused:.0%} are refused: one key is one shard, however many exist")
-    salted = [f"{BUSY[0]}#{n}" for n in range(SALTS)]
-    refused = lab.press("salted", salted)
+    before = lab.press("one-key", BUSY[:1])
     expect(
-        refused < 0.05,
-        f"with {SALTS} keys for this customer, {refused:.0%} are refused, but the order is lost",
+        before.share_refused > 0.15,
+        f"in the end {before.share_refused:.0%} are refused: one key is one shard, always",
+    )
+    salted = [f"{BUSY[0]}#{n}" for n in range(SALTS)]
+    after = lab.press("salted", salted, before.seconds)
+    expect(
+        after.share_refused < 0.05,
+        f"with {SALTS} keys, {after.share_refused:.0%} are refused, but the order is lost",
     )
 
 
