@@ -1,0 +1,77 @@
+# 14 · Glue ETL
+
+A shop sends its orders as JSON files. Two Spark jobs on AWS Glue check every row, judge the delivery as a whole,
+and publish it as a Parquet table, but only if it can be trusted.
+
+```mermaid
+flowchart LR
+    R[(raw/<br>JSON)] -->|only new files| C[Job 1: clean]
+    C --> D[(draft/)]
+    D --> P[Job 2: publish<br>data quality rules]
+    P -->|passed| T[(curated/<br>Parquet table)]
+    P -->|wrong rows| X[(rejected/)]
+    P -.->|failed: nothing<br>is published| S[Stop]
+    subgraph Glue workflow
+        C
+        P
+    end
+```
+
+```bash
+make plan P=14   # preview
+make demo P=14   # deploy, test, destroy
+```
+
+## What the demo proves
+
+| Feature | Test |
+|---|---|
+| Mixed types | Amounts that arrive as numbers and as text end up in one clean column |
+| Workflow | The second job starts only after the first one succeeded |
+| Catalog | The job creates the table and its partitions itself, without a crawler |
+| Rejected rows | Wrong rows are set aside with a reason, and the rest goes on |
+| Bookmark | A second run finds nothing new, and a corrected file is read again |
+| Data quality | A delivery in dollars instead of cents is stopped, although every row looks fine |
+
+- [orders.py](jobs/orders.py) checks the rows. It is plain Spark, so it also runs on a laptop
+- [clean.py](jobs/clean.py) and [publish.py](jobs/publish.py) are the two jobs, with everything special to Glue
+- [jobs.tf](terraform/jobs.tf) has the jobs, the workflow and its triggers
+
+[The tests](../../tests/test_14_glue_etl.py) run the checks with a local Spark, and are skipped where it is missing,
+as on GitHub. Install Java 17 and `pip install -e ".[spark]"` to run them. Bookmarks, rules and the workflow can
+only be proven by AWS.
+
+## Result
+
+Written, not run yet.
+
+## Why a draft?
+
+The first job writes to `draft/`, the second one looks at it, and only then does anything reach the table. This is
+called write, audit, publish. Readers of the table never see a bad delivery, not even for a minute.
+
+Rows and deliveries need different checks. `order_id is missing` is a problem of one row. An average that drops by
+a factor of 100 is a problem nobody can see in a single row.
+
+## Worth remembering
+
+- **A DynamicFrame** needs no schema and keeps mixed types as a `choice`. `resolveChoice` settles them: `cast`,
+  `make_cols`, `make_struct` or `project`. A Spark DataFrame wants one type per column.
+- **Bookmarks** need three things: the job option, a `transformation_ctx` for each source, and `job.commit()`.
+  For S3 they compare the time a file was last changed.
+- **A bookmark tracks what was read, not what was written.** Resetting it reads everything again, and does not
+  remove earlier results.
+- **Data quality rules** are written in DQDL and run inside a job or on a table of the catalog.
+- **Triggers** start on demand, on a schedule, on the result of other jobs, or on an EventBridge event.
+- **Workflows are for Glue only.** To combine other services, use Step Functions or Airflow (MWAA).
+- **Flex** jobs cost a third less and may wait for spare machines. Good for nightly work, not for urgent jobs.
+- **Too slow or out of memory?** Look at the job metrics, then add workers or take larger ones. Group many small
+  files with `groupFiles`.
+
+## Cost
+
+An estimated $0.15 to $0.30 per run. A job is billed per second and for at least 1 minute, here for 2 DPUs at $0.308
+an hour. Starting up is slower than the work itself with data this small.
+
+The log groups `/aws-glue/jobs/output` and `/aws-glue/jobs/error` are shared by all jobs of an account. This project
+creates them, so if yours exist already, import them or remove them from [main.tf](terraform/main.tf).
