@@ -38,7 +38,24 @@ make demo P=15   # deploy, test, destroy
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-31 in `us-east-1`: all 11 checks passed. Deploying, testing and destroying took 2 minutes in total,
+nothing was left running, and the settings of the account were the same as before.
+
+Both analysts asked how many customers there are in each country:
+
+| | BR | DE | GB | IL | NZ | US |
+|---|---|---|---|---|---|---|
+| Regional, before the IAM default was switched off | 25 | 106 | 79 | 35 | 6 | 249 |
+| Regional, after that | | 106 | | | | |
+| Marketing | 25 | 106 | 79 | 35 | 6 | 249 |
+
+Lake Formation does not say "access denied" in Athena. What you may not see looks as if it did not exist:
+
+- A hidden column: `Column 'email' cannot be resolved or requester is not authorized to access requested resources`
+- A hidden table: `Table 'awsdatacatalog.de_labs_lakeformation.products' does not exist`
+
+A first attempt failed while deploying, because of a bug in the Terraform provider. The way around it is in
+[lakeformation.tf](terraform/lakeformation.tf).
 
 ## This project changes a setting of the account
 
@@ -72,4 +89,4 @@ replaces the whole list, and `destroy` also removes the defaults for new databas
 
 ## Cost
 
-An estimated $0.01 per run. Lake Formation is free. Athena bills each query for at least 10 MB, which is $0.00005.
+Less than $0.01 per run. Lake Formation is free. Athena bills each query for at least 10 MB, which is $0.00005.
