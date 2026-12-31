@@ -65,6 +65,8 @@ a factor of 100 is a problem nobody can see in a single row.
 - **Triggers** start on demand, on a schedule, on the result of other jobs, or on an EventBridge event.
 - **Terraform starts an on-demand trigger** right after creating it, unless it says `enabled = false`. The first run
   of this demo failed on that: the workflow was running already.
+- **`COMPLETED` does not mean free.** Right after a workflow run ends, starting the next one can still fail with
+  `ConcurrentRunsExceededException`. Try again after a moment.
 - **Workflows are for Glue only.** To combine other services, use Step Functions or Airflow (MWAA).
 - **Flex** jobs cost a third less and may wait for spare machines. Good for nightly work, not for urgent jobs.
 - **Too slow or out of memory?** Look at the job metrics, then add workers or take larger ones. Group many small

@@ -41,7 +41,15 @@ class Lab:
     def run(self) -> dict:
         """Run the workflow once. Returns its state, what its jobs did, and their notes."""
         name = self.out["workflow"]
-        run_id = self.glue.start_workflow_run(Name=name)["RunId"]
+
+        def started() -> str | None:
+            # A finished run can count as running for a little longer, and only one may run.
+            try:
+                return self.glue.start_workflow_run(Name=name)["RunId"]
+            except self.glue.exceptions.ConcurrentRunsExceededException:
+                return None
+
+        run_id = wait_until(started, "the previous run to make room", timeout=300, interval=10)
 
         def ended() -> dict | None:
             run = self.glue.get_workflow_run(Name=name, RunId=run_id, IncludeGraph=True)["Run"]

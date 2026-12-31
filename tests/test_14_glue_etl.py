@@ -99,7 +99,7 @@ def load_demo():
     return module
 
 
-def test_the_demo_finds_the_jobs_of_a_workflow_run():
+def test_the_demo_finds_the_jobs_of_a_workflow_run(monkeypatch):
     """The stubber compares every request and answer with the API definition of AWS."""
     lab = load_demo().Lab.__new__(load_demo().Lab)
     lab.out, lab.seconds = {"workflow": "w"}, 0
@@ -119,7 +119,10 @@ def test_the_demo_finds_the_jobs_of_a_workflow_run():
         {"Type": "JOB", "Name": "de-labs-never-started", "JobDetails": {}},
     ]
     run = {"Status": "COMPLETED", "StartedOn": datetime(2026, 1, 1), "Graph": {"Nodes": nodes}}
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
     with Stubber(lab.glue) as stub:
+        # The run before this one still counts as running, so the demo has to try again.
+        stub.add_client_error("start_workflow_run", "ConcurrentRunsExceededException")
         stub.add_response("start_workflow_run", {"RunId": "wr_1"}, {"Name": "w"})
         stub.add_response("get_workflow_run", {"Run": run}, {**ask, "IncludeGraph": True})
         stub.add_response("get_workflow_run_properties", {"RunProperties": {"rows": "5"}}, ask)
