@@ -127,7 +127,7 @@ def test_the_whole_demo_with_a_local_flink(tmp_path, monkeypatch):
         clients = {"kinesis": kinesis, "kinesisanalyticsv2": flink, "logs": None}
         monkeypatch.setattr(demo.boto3, "client", lambda name, **_: clients[name])
         out = {"application": "a", "log_group": "l", "orders": "orders", "results": "results"}
-        monkeypatch.setattr(demo, "terraform_outputs", lambda _: out)
+        monkeypatch.setattr(demo, "terraform_outputs", {PROJECT: out}.__getitem__)
         demo.main()
         assert flink.job.get_job_client().get_job_status().result().name == "RUNNING"
         flink.job.get_job_client().cancel().result()

@@ -2,6 +2,7 @@
 
 import json
 import time
+from pathlib import Path
 
 import boto3
 
@@ -193,7 +194,7 @@ def check_total(lab: Lab) -> None:
 
 
 def main() -> None:
-    lab = Lab(terraform_outputs(__file__))
+    lab = Lab(terraform_outputs(Path(__file__).parent))
     print("starting the Flink application")
     lab.start("SKIP_RESTORE_FROM_SNAPSHOT")
     check_windows(lab)
