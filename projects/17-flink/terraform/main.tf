@@ -31,8 +31,11 @@ resource "aws_s3_object" "code" {
 
 # Creating the application costs nothing. The demo starts it, and from then on it costs $0.22 an hour:
 # one unit (KPU) for the work and one that AWS always adds to manage it.
+#
+# AWS remembers the tags of a deleted application for a while, and then refuses a new one with the same
+# name. So every deployment gets its own name, with the random ending of the bucket.
 resource "aws_kinesisanalyticsv2_application" "orders" {
-  name                   = "de-labs-orders-per-minute"
+  name                   = replace(aws_s3_bucket.code.id, "de-labs-flink-", "de-labs-orders-")
   runtime_environment    = "FLINK-2_2"
   service_execution_role = aws_iam_role.flink.arn
   depends_on             = [aws_iam_role_policy.flink, terraform_data.wait_for_roles]
@@ -96,7 +99,7 @@ resource "aws_kinesisanalyticsv2_application" "orders" {
 }
 
 resource "aws_cloudwatch_log_group" "flink" {
-  name              = "/aws/kinesis-analytics/de-labs-orders-per-minute"
+  name              = "/aws/kinesis-analytics/de-labs-orders"
   retention_in_days = 1
 }
 
