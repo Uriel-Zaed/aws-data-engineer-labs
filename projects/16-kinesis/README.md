@@ -39,7 +39,23 @@ make demo P=16   # deploy, test, destroy
 
 ## Result
 
-Written, not run to the end yet.
+Run on 2026-12-31 in `us-east-1`: all 13 checks passed. Deploying, testing and destroying took 7 minutes in total,
+and nothing was left running. All 172,414 accepted events were in the stream, and none of the refused ones.
+
+Each time, 1,600 events a second were sent for 29 seconds:
+
+| Sent by | Went to | Refused in the last 10 seconds |
+|---|---|---|
+| Two customers, same shard | 1 of 2 shards | 35% |
+| The same two, after the split | 2 of 3 shards | 0% |
+| One customer | 1 of 3 shards | 35% |
+| The same one, with 64 keys | 3 of 3 shards | 0% |
+
+It took three attempts, because a shard behaves differently from what the limits suggest:
+
+- **It refuses late.** The overloaded shard took everything for about 18 seconds before it refused anything.
+- **A split takes effect late.** The stream was `ACTIVE` again after 7 seconds, but it took 43 seconds until 20 test
+  events in a row had reached the new shards. On the second attempt the load started too early, and 24% were refused.
 
 ## Too much for a shard
 
@@ -77,10 +93,10 @@ it. The demo goes on until the shard refuses.
   consumer gets 2 MB for itself, for an extra price.
 - **The iterator says where to start:** `TRIM_HORIZON` is the oldest record, `LATEST` only what comes from now on.
 - **A growing `IteratorAgeMilliseconds`** means that a consumer cannot keep up.
-- **After a split,** the demo does not trust the state `ACTIVE`. It sends test events until they reach the new shards.
+- **After a split, `ACTIVE` can be too early.** Events may still go to the old shard for a while.
 - **Firehose starts at `LATEST`.** What was in the stream before is not delivered.
 - **Firehose writes when its buffer is full or its time is up.** For Parquet the buffer is at least 64 MB.
 
 ## Cost
 
-An estimated $0.10 per run. The stream is billed per shard and hour, also when it is idle, so do not leave it running.
+An estimated $0.10 per run, half of it for Firehose, which bills every record as at least 5 KB. The stream is billed per shard and hour, also when it is idle, so do not leave it running.
