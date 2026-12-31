@@ -30,7 +30,10 @@ resource "aws_lakeformation_data_cells_filter" "region" {
     row_filter {
       filter_expression = "country = '${var.region_of_analyst}'"
     }
-    column_wildcard {} # all columns
+    # All columns. Without the empty list, the provider fails with "inconsistent result after apply".
+    column_wildcard {
+      excluded_column_names = []
+    }
   }
   depends_on = [terraform_data.admin]
 }
