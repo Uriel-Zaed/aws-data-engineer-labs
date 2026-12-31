@@ -55,6 +55,7 @@ resource "aws_glue_workflow" "orders" {
 resource "aws_glue_trigger" "start" {
   name          = "de-labs-start"
   type          = "ON_DEMAND" # the others are SCHEDULED, CONDITIONAL and EVENT
+  enabled       = false       # otherwise Terraform starts the workflow when it creates this
   workflow_name = aws_glue_workflow.orders.name
   actions {
     job_name = aws_glue_job.this["clean"].name

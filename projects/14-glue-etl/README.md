@@ -63,6 +63,8 @@ a factor of 100 is a problem nobody can see in a single row.
   remove earlier results.
 - **Data quality rules** are written in DQDL and run inside a job or on a table of the catalog.
 - **Triggers** start on demand, on a schedule, on the result of other jobs, or on an EventBridge event.
+- **Terraform starts an on-demand trigger** right after creating it, unless it says `enabled = false`. The first run
+  of this demo failed on that: the workflow was running already.
 - **Workflows are for Glue only.** To combine other services, use Step Functions or Airflow (MWAA).
 - **Flex** jobs cost a third less and may wait for spare machines. Good for nightly work, not for urgent jobs.
 - **Too slow or out of memory?** Look at the job metrics, then add workers or take larger ones. Group many small
