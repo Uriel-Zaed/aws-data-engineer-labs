@@ -57,7 +57,7 @@ class Lab:
 
     def errors(self) -> str:
         found = self.logs.filter_log_events(
-            logGroupName=self.log_group, filterPattern="?ERROR ?Exception", limit=5
+            logGroupName=self.log_group, filterPattern='{ $.messageType = "ERROR" }', limit=5
         )
         return "\n".join(event["message"][:1500] for event in found["events"])
 

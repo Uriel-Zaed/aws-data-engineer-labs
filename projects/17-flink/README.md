@@ -39,7 +39,20 @@ make demo P=17   # deploy, test, destroy
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-31 in `us-east-1`: all 8 checks passed. Deploying, testing and destroying took 9 minutes in total, and
+nothing was left running.
+
+| Step | Took |
+|---|---|
+| First start | 135 seconds |
+| Stop, with a snapshot | 62 seconds |
+| Start from the snapshot | 73 seconds |
+
+So a planned stop makes the results about two minutes late, but it loses nothing.
+
+Two attempts ended before Flink started. One was a mistake in the demo. On the other, AWS refused to create the
+application, because it still knew the tags of the one with the same name that was deleted minutes before. Now every
+deployment has its own name.
 
 ## When is a minute over?
 
@@ -89,4 +102,4 @@ The setting `source.idle-timeout` prevents that.
 ## Cost
 
 Flink costs $0.11 an hour for each unit (KPU), by the second: one for the work and one that AWS always adds. The two
-streams cost $0.03 an hour. An estimated $0.10 per run, but $180 a month if it is left running.
+streams cost $0.03 an hour. An estimated $0.05 per run, but $180 a month if it is left running.
