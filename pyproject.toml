@@ -41,6 +41,7 @@ pythonpath = [
   "projects/10-containers/container",
   "projects/11-database-migration",
   "projects/12-file-transfers",
+  "projects/13-athena",
 ]
 
 [tool.ruff]
