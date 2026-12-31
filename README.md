@@ -25,7 +25,7 @@ right after it runs.
 | 16 | [Kinesis and Firehose](projects/16-kinesis) | Order, hot shards, splitting, duplicates, Parquet delivery | Done |
 | 17 | [Managed Flink](projects/17-flink) | Windows, late events, watermarks, state across a restart | Done |
 | 18 | [Spark on EMR Serverless](projects/18-emr-serverless) | A skewed join: salting, adaptive execution, broadcast | Done |
-| 19 | [OpenSearch](projects/19-opensearch) | Full-text search, shards, aliases, automatic deletion | Written, not run yet |
+| 19 | [OpenSearch](projects/19-opensearch) | Full-text search, shards, aliases, automatic deletion | Done |
 
 ## Quickstart
 

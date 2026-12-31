@@ -40,7 +40,23 @@ make demo P=19   # deploy, test, destroy (creating and deleting the domain takes
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-31 in `us-east-1`: all 16 checks passed in 49 minutes, and nothing was left running. Most of that was
+waiting for AWS:
+
+| Step | Took |
+|---|---|
+| Creating the domain | 18 minutes |
+| All searches and shards | about a minute |
+| Until the policy had deleted the logs | 16 minutes, although they only had to be one minute old |
+| Deleting the domain | 14 minutes |
+
+A policy is only checked every 5 minutes or more, and each check does one step: attach, decide, delete. For a limit of
+30 days that does not matter.
+
+10,000 orders in 3 shards: spread by order id, the biggest shard had 34% of them. Spread by customer, it had 49%.
+
+The first run stopped halfway. AWS refused a request because its address had a comma in it, which has to be encoded
+before signing. A local OpenSearch does not check signatures, so the local tests could not find this.
 
 ## How a search finds "running" with "run"
 
