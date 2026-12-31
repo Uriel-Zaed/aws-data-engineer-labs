@@ -3,6 +3,7 @@
 import hashlib
 import json
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -64,7 +65,12 @@ def send(client, stream: str, records: list[tuple[str, bytes]], attempts: int = 
     for start in range(0, len(records), BATCH):
         waiting = records[start : start + BATCH]
         for attempt in range(attempts):
-            waiting = _put(client, stream, waiting)
+            results = _put(client, stream, waiting)
+            waiting = [
+                record
+                for record, result in zip(waiting, results, strict=True)
+                if "ErrorCode" in result
+            ]
             if not waiting:
                 break
             retried += len(waiting)
@@ -74,21 +80,21 @@ def send(client, stream: str, records: list[tuple[str, bytes]], attempts: int = 
     return retried
 
 
-def _put(client, stream: str, records: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
-    """Send one batch. Returns the records that were refused."""
+def _put(client, stream: str, records: list[tuple[str, bytes]]) -> list[dict]:
+    """Send one batch. Returns a result for each record: its shard, or an ErrorCode."""
     entries = [{"PartitionKey": key, "Data": data} for key, data in records]
-    results = client.put_records(StreamName=stream, Records=entries)["Records"]
-    return [
-        record for record, result in zip(records, results, strict=True) if "ErrorCode" in result
-    ]
+    return client.put_records(StreamName=stream, Records=entries)["Records"]
 
 
 @dataclass(frozen=True)
 class Load:
     accepted: list[str]  # the event_id of each
-    refused: int
-    share_refused: float  # from the first refusal on
-    seconds: int
+    refused: list[float]  # the share that was refused, for every second
+    shards: dict[str, int]  # how many events each shard took
+
+    def refused_at_the_end(self, seconds: int) -> float:
+        last = self.refused[-seconds:]
+        return sum(last) / len(last)
 
 
 def press(
@@ -108,34 +114,37 @@ def press(
     """
     size = per_second // ticks
 
-    def one(tick: int) -> tuple[list[str], int]:
-        """Send the events of one tick. Returns the accepted ones, and how many were refused."""
+    def one(tick: int) -> list[tuple[str, str | None]]:
+        """Send the events of one tick. Returns for each its id, and its shard or None."""
+        numbers = range(tick * size, (tick + 1) * size)
+        ids = [f"{name}-{n}" for n in numbers]
         batch = [
-            (keys[n % len(keys)], encode({"event_id": f"{name}-{n}", "customer_id": name}))
-            for n in range(tick * size, (tick + 1) * size)
+            (keys[n % len(keys)], encode({"event_id": event_id, "customer_id": name}))
+            for n, event_id in zip(numbers, ids, strict=True)
         ]
-        failed = {data for _, data in _put(client, stream, batch)}
-        names = [json.loads(data)["event_id"] for _, data in batch if data not in failed]
-        return names, len(failed)
+        results = _put(client, stream, batch)
+        return [(event_id, r.get("ShardId")) for event_id, r in zip(ids, results, strict=True)]
 
     start, first, replies = time.monotonic(), None, []
     with ThreadPoolExecutor(max_workers=16) as pool:
-        for tick in range(seconds * ticks):
-            time.sleep(max(0, start + tick / ticks - time.monotonic()))
-            replies.append(pool.submit(one, tick))
-            if first is None:
-                refusing = (n for n, r in enumerate(replies) if r.done() and r.result()[1])
-                first = next(refusing, None)
-            if None not in (first, after_refusal) and tick + 1 >= first + after_refusal * ticks:
+        for second in range(seconds):
+            for tick in range(second * ticks, (second + 1) * ticks):
+                time.sleep(max(0, start + tick / ticks - time.monotonic()))
+                replies.append(pool.submit(one, tick))
+            if first is None and any(
+                shard is None for reply in replies if reply.done() for _, shard in reply.result()
+            ):
+                first = second
+            if None not in (first, after_refusal) and second >= first + after_refusal:
                 break
-    results = [reply.result() for reply in replies]
-    refused = sum(count for _, count in results)
-    since = results[first or 0 :]
+    sent = [
+        [event for reply in replies[at : at + ticks] for event in reply.result()]
+        for at in range(0, len(replies), ticks)
+    ]
     return Load(
-        accepted=[name for names, _ in results for name in names],
-        refused=refused,
-        share_refused=refused / (len(since) * size),
-        seconds=-(-len(results) // ticks),
+        accepted=[event_id for second in sent for event_id, shard in second if shard],
+        refused=[sum(shard is None for _, shard in second) / len(second) for second in sent],
+        shards=dict(Counter(shard for second in sent for _, shard in second if shard)),
     )
 
 

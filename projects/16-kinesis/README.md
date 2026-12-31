@@ -77,6 +77,7 @@ it. The demo goes on until the shard refuses.
   consumer gets 2 MB for itself, for an extra price.
 - **The iterator says where to start:** `TRIM_HORIZON` is the oldest record, `LATEST` only what comes from now on.
 - **A growing `IteratorAgeMilliseconds`** means that a consumer cannot keep up.
+- **After a split,** the demo does not trust the state `ACTIVE`. It sends test events until they reach the new shards.
 - **Firehose starts at `LATEST`.** What was in the stream before is not delivered.
 - **Firehose writes when its buffer is full or its time is up.** For Parquet the buffer is at least 64 MB.
 

@@ -2,6 +2,7 @@
 
 import base64
 import io
+import time
 from pathlib import Path
 
 import boto3
@@ -44,17 +45,17 @@ class Lab:
             after_refusal=None if seconds else WINDOW,
         )
         self.accepted += load.accepted
-        print(
-            f"    {load.seconds} seconds: {len(load.accepted):,} accepted, {load.refused:,} refused"
-        )
+        print(f"    {len(load.accepted):,} accepted, by shard: {load.shards}")
+        print("    refused in each second (%):", *(f"{share * 100:.0f}" for share in load.refused))
         return load
 
     def split(self, at: str) -> None:
         """Split a shard, so that this key and all behind it move to a shard of their own."""
         shards = kinesis.open_shards(self.kinesis, self.stream)
+        old = kinesis.shard_for(shards, at)
         self.kinesis.split_shard(
             StreamName=self.stream,
-            ShardToSplit=kinesis.shard_for(shards, at),
+            ShardToSplit=old,
             NewStartingHashKey=str(kinesis.position(at)),
         )
 
@@ -62,7 +63,29 @@ class Lab:
             summary = self.kinesis.describe_stream_summary(StreamName=self.stream)
             return summary["StreamDescriptionSummary"]["StreamStatus"] == "ACTIVE"
 
+        start = time.monotonic()
         wait_until(ready, "the split", timeout=300)
+        print(f"    the split is ACTIVE after {time.monotonic() - start:.0f} seconds")
+
+        # That does not mean yet that events go to the new shards. Try until 20 in a row do.
+        in_a_row = 0
+
+        def moved() -> bool:
+            nonlocal in_a_row
+            found = []
+            for key in BUSY:
+                event_id = f"probe-{len(self.accepted)}"
+                event = kinesis.encode({"event_id": event_id, "customer_id": key})
+                reply = self.kinesis.put_record(
+                    StreamName=self.stream, PartitionKey=key, Data=event
+                )
+                self.accepted.append(event_id)
+                found.append(reply["ShardId"])
+            in_a_row = in_a_row + 1 if old not in found and len(set(found)) == 2 else 0
+            return in_a_row >= 20
+
+        wait_until(moved, "events in the new shards", timeout=300, interval=0.5)
+        print(f"    events go to the new shards after {time.monotonic() - start:.0f} seconds")
 
     def files(self, prefix: str) -> list[bytes]:
         pages = self.s3.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=prefix)
@@ -107,31 +130,35 @@ def check_hot_shard(lab: Lab) -> None:
     print(f"two busy customers send {PER_SECOND:,} events a second, to the same shard")
     shards = kinesis.open_shards(lab.kinesis, lab.stream)
     same = {kinesis.shard_for(shards, key) for key in BUSY}
-    before = lab.press("two-before", BUSY)
+    load = lab.press("two-before", BUSY)
+    refused = load.refused_at_the_end(WINDOW)
     expect(
-        len(same) == 1 and before.share_refused > 0.15,
-        f"in the end {before.share_refused:.0%} are refused, and the other shard has nothing to do",
+        len(same) == 1 and refused > 0.15,
+        f"in the end {refused:.0%} are refused, and the other shard has nothing to do",
     )
     lab.split(at=max(BUSY, key=kinesis.position))
-    after = lab.press("two-after", BUSY, before.seconds)
+    load = lab.press("two-after", BUSY, len(load.refused))
+    refused = load.refused_at_the_end(WINDOW)
     expect(
-        after.share_refused < 0.05,
-        f"with the shard split between them, {after.share_refused:.0%} are refused",
+        refused < 0.05,
+        f"with the shard split between them, {refused:.0%} are refused",
     )
 
 
 def check_hot_key(lab: Lab) -> None:
     print("now a single customer sends as much as both did together")
-    before = lab.press("one-key", BUSY[:1])
+    load = lab.press("one-key", BUSY[:1])
+    refused = load.refused_at_the_end(WINDOW)
     expect(
-        before.share_refused > 0.15,
-        f"in the end {before.share_refused:.0%} are refused: one key is one shard, always",
+        refused > 0.15,
+        f"in the end {refused:.0%} are refused: one key is one shard, always",
     )
     salted = [f"{BUSY[0]}#{n}" for n in range(SALTS)]
-    after = lab.press("salted", salted, before.seconds)
+    load = lab.press("salted", salted, len(load.refused))
+    refused = load.refused_at_the_end(WINDOW)
     expect(
-        after.share_refused < 0.05,
-        f"with {SALTS} keys, {after.share_refused:.0%} are refused, but the order is lost",
+        refused < 0.05,
+        f"with {SALTS} keys, {refused:.0%} are refused, but the order is lost",
     )
 
 
