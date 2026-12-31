@@ -36,7 +36,21 @@ and calculates the cost from what AWS bills for the job.
 
 ## Result
 
-Written, not run yet.
+Run on 2026-12-31 in `us-east-1`: all 9 checks passed. The job joined 1 million orders with 100,000 customers on three
+workers with 4 vCPU each:
+
+| Way | Time | The busiest partition had |
+|---|---|---|
+| Plain join | 16.4 seconds | 28% of the orders |
+| Salting | 9.4 seconds | 6% |
+| Adaptive execution | 6.3 seconds | 4% |
+| Broadcast join | 5.8 seconds | 4% |
+
+Salting took longer than the other two, because the job has to look for the busy customers first. So the solutions that
+need no extra code are also the faster ones here.
+
+The job ran for 79 seconds, and AWS billed $0.016 for it. The first destroy failed, because the computer went to sleep
+in the middle and the AWS sign-in expired. A second one removed everything. So keep the computer awake during a demo.
 
 ## What to do about skew
 
@@ -73,4 +87,4 @@ On EC2, task nodes hold no data. So they are the ones to run as spot instances.
 ## Cost
 
 Spark pays per second for vCPU ($0.042 an hour on ARM) and memory ($0.0046 per GB and hour), at least one minute for
-each worker. An estimated $0.10 per run.
+each worker. One run costs about $0.02.
