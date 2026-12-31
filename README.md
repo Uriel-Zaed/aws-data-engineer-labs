@@ -19,6 +19,7 @@ right after it runs.
 | 10 | [Containers](projects/10-containers) | Docker, ECR, ECS on Fargate, AWS Batch, task roles | Done |
 | 11 | [Database migration](projects/11-database-migration) | DMS, full load, change data capture, VPC endpoints | Done |
 | 12 | [File transfers](projects/12-file-transfers) | SFTP with Transfer Family, DataSync | Done |
+| 13 | [Athena and the Glue Catalog](projects/13-athena) | Crawler, partition projection, Parquet, workgroups, Iceberg | Written, not run yet |
 
 ## Quickstart
 
