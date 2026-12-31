@@ -21,6 +21,7 @@ right after it runs.
 | 12 | [File transfers](projects/12-file-transfers) | SFTP with Transfer Family, DataSync | Done |
 | 13 | [Athena and the Glue Catalog](projects/13-athena) | Crawler, partition projection, Parquet, workgroups, Iceberg | Done |
 | 14 | [Glue ETL](projects/14-glue-etl) | Spark jobs, bookmarks, data quality, workflow | Done |
+| 15 | [Lake Formation](projects/15-lake-formation) | Row filters, column security, tags, IAM default | Written, not run yet |
 
 ## Quickstart
 
