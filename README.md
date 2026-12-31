@@ -24,6 +24,7 @@ right after it runs.
 | 15 | [Lake Formation](projects/15-lake-formation) | Row filters, column security, tags, IAM default | Done |
 | 16 | [Kinesis and Firehose](projects/16-kinesis) | Order, hot shards, splitting, duplicates, Parquet delivery | Done |
 | 17 | [Managed Flink](projects/17-flink) | Windows, late events, watermarks, state across a restart | Done |
+| 18 | [Spark on EMR Serverless](projects/18-emr-serverless) | A skewed join: salting, adaptive execution, broadcast | Written, not run yet |
 
 ## Quickstart
 
