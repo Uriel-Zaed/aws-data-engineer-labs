@@ -20,3 +20,6 @@ crash.log
 
 # Course slides are copyrighted
 *.pdf
+
+# What package.py builds
+projects/*/build/

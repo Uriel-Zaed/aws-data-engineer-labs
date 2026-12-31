@@ -23,6 +23,7 @@ right after it runs.
 | 14 | [Glue ETL](projects/14-glue-etl) | Spark jobs, bookmarks, data quality, workflow | Done |
 | 15 | [Lake Formation](projects/15-lake-formation) | Row filters, column security, tags, IAM default | Done |
 | 16 | [Kinesis and Firehose](projects/16-kinesis) | Order, hot shards, splitting, duplicates, Parquet delivery | Done |
+| 17 | [Managed Flink](projects/17-flink) | Windows, late events, watermarks, state across a restart | Done |
 
 ## Quickstart
 

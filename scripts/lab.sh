@@ -62,9 +62,15 @@ own_provider() {
   done < <(find "$TF_DIR/.terraform/providers" -type l)
 }
 
+# A project with a package.py builds something first, such as the code it uploads.
+package() {
+  [[ ! -f "$PROJECT/package.py" ]] || "$ROOT/.venv/bin/python" "$PROJECT/package.py"
+}
+
 plan() {
   has_terraform || { echo "$NAME runs locally; nothing to deploy"; return; }
   require_aws
+  package
   tf_init
   terraform -chdir="$TF_DIR" plan -input=false
 }
@@ -72,6 +78,7 @@ plan() {
 up() {
   has_terraform || { echo "$NAME runs locally; nothing to deploy"; return; }
   require_aws
+  package
   tf_init
   own_provider
   if [[ "$number" == "00" ]]; then
