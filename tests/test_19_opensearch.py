@@ -57,6 +57,12 @@ def test_requests_are_signed(server):
     assert "/us-east-1/es/aws4_request" in headers["Authorization"]
 
 
+def test_the_address_is_encoded_the_way_aws_checks_it(server):
+    server.answers = [(200, {})]
+    Search(server.url, Credentials("KEY", "secret")).send("GET", "x?h=a,b c&pretty=")
+    assert server.requests[0][1] == "/x?h=a%2Cb%20c&pretty="
+
+
 def test_a_refused_request_raises(server):
     server.answers = [(403, {"Message": "no"})]
     with pytest.raises(SearchError) as error:

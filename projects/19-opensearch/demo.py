@@ -49,7 +49,7 @@ def create_logs(search: Search) -> None:
         fast = {"persistent": {"plugins.index_state_management.job_interval": 1}}
         search.send("PUT", "_cluster/settings", fast)
     except SearchError as error:
-        print(f"    the policy will only be checked every 5 to 8 minutes ({error.status})")
+        print(f"    the policy will only be checked every 5 minutes or more ({error.status})")
     search.send("PUT", "_plugins/_ism/policies/delete-old-logs", DELETE_OLD_LOGS)
     settings = {"settings": {"number_of_shards": 1, "number_of_replicas": 0}}
     search.send("PUT", "logs-2026-01", settings)
@@ -190,10 +190,22 @@ def check_replicas(search: Search) -> None:
 
 def check_old_logs(search: Search) -> None:
     print("waiting for the policy to delete the old logs")
-    start = time.monotonic()
-    wait_until(
-        lambda: not search.exists("logs-2026-01"), "the logs to go", timeout=1500, interval=10
-    )
+    start, last = time.monotonic(), None
+
+    def gone() -> bool:
+        nonlocal last
+        try:
+            answer = search.send("GET", "_plugins/_ism/explain/logs-2026-01")
+        except SearchError:  # there is nothing to explain when the index is gone
+            return not search.exists("logs-2026-01")
+        now = answer.get("logs-2026-01") or {}
+        step = now.get("info", {}).get("message")
+        if step and step != last:
+            last = step
+            print(f"    after {(time.monotonic() - start) / 60:.0f} minutes: {step}")
+        return not search.exists("logs-2026-01")
+
+    wait_until(gone, "the logs to go", timeout=1800, interval=10)
     print(f"    gone after another {(time.monotonic() - start) / 60:.0f} minutes")
     kept = {"products", "orders-by-id", "orders-by-customer", "orders-v2"}
     expect(kept <= search.indexes(), "only the logs are gone, all other indexes are still there")

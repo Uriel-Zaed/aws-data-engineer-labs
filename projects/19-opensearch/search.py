@@ -1,6 +1,7 @@
 """A small OpenSearch client. Every request is signed, so AWS knows which IAM user sends it."""
 
 import json
+from urllib.parse import parse_qsl, quote, urlencode
 
 import urllib3
 from botocore.auth import SigV4Auth
@@ -9,7 +10,7 @@ from botocore.awsrequest import AWSRequest
 
 class SearchError(Exception):
     def __init__(self, status: int, answer: dict | str):
-        super().__init__(f"{status}: {json.dumps(answer)[:1000]}")
+        super().__init__(f"{status}: {json.dumps(answer)[:300]}")
         self.status, self.answer = status, answer
 
 
@@ -21,6 +22,10 @@ class Search:
     def send(self, method: str, path: str, body: dict | bytes | None = None) -> dict | list | str:
         data = json.dumps(body).encode() if isinstance(body, dict) else body
         kind = "application/x-ndjson" if isinstance(body, bytes) else "application/json"
+        # AWS encodes a character like a comma before it checks the signature, so do the same
+        path, _, query = path.partition("?")
+        if query:
+            path += "?" + urlencode(parse_qsl(query, keep_blank_values=True), quote_via=quote)
         request = AWSRequest(method, f"{self.url}/{path}", {"Content-Type": kind}, data)
         if self.credentials:
             SigV4Auth(self.credentials, "es", self.region).add_auth(request)
